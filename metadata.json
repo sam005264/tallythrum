@@ -1,0 +1,6 @@
+{
+  "name": "Tallythrum — Private Finance Operations",
+  "description": "Global private finance operations, multi-currency invoice management, transaction ledger approvals, and weekly cash-position reports for consulting and advisory firms worldwide.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

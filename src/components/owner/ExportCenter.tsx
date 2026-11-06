@@ -84,8 +84,8 @@ export const ExportCenter: React.FC = () => {
                 <span className="font-semibold text-amber-700">{pendingInvoiceProposalCount} pending</span>
               </div>
               <div className="flex justify-between">
-                <span>Default Currency:</span>
-                <span className="font-mono text-slate-700">Nigerian Naira (NGN ₦)</span>
+                <span>Multi-Currency Coverage:</span>
+                <span className="font-mono text-emerald-800 font-semibold">USD · EUR · GBP · NGN · SGD</span>
               </div>
             </div>
           </div>

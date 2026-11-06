@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useFinance } from '../context/FinanceContext';
-import { ShieldCheck, FileText, ArrowRight, Lock, CheckCircle, Scale, Building2, ChevronRight } from 'lucide-react';
+import { ShieldCheck, FileText, ArrowRight, Lock, CheckCircle, Scale, Building2, ChevronRight, UserPlus } from 'lucide-react';
+import { AuthModal } from './AuthModal';
 
 interface PublicLandingProps {
   onNavigate: (view: string) => void;
@@ -8,6 +9,7 @@ interface PublicLandingProps {
 
 export const PublicLanding: React.FC<PublicLandingProps> = ({ onNavigate }) => {
   const { isOwner, currentUser, switchUser } = useFinance();
+  const [showRegisterModal, setShowRegisterModal] = useState(false);
 
   return (
     <div className="bg-slate-50 min-h-screen">
@@ -30,6 +32,12 @@ export const PublicLanding: React.FC<PublicLandingProps> = ({ onNavigate }) => {
               className="px-6 py-3 bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold rounded-lg transition-colors flex items-center gap-2 shadow-sm"
             >
               Open Owner Workspace <ArrowRight className="w-4 h-4" />
+            </button>
+            <button
+              onClick={() => setShowRegisterModal(true)}
+              className="px-5 py-3 bg-emerald-800 hover:bg-emerald-900 text-white text-sm font-semibold rounded-lg transition-colors flex items-center gap-2 shadow-sm"
+            >
+              <Building2 className="w-4 h-4" /> Create Account (Person / Business)
             </button>
             <button
               onClick={() => onNavigate('customer-portal')}
@@ -177,6 +185,15 @@ export const PublicLanding: React.FC<PublicLandingProps> = ({ onNavigate }) => {
         <p>Tallythrum — Financial Operations System for Independent Advisory & Professional Services Worldwide.</p>
         <p className="mt-1 text-slate-400">Global Multi-Currency · Private Owner Sovereignty · Audit Integrity</p>
       </footer>
+
+      <AuthModal
+        isOpen={showRegisterModal}
+        onClose={() => setShowRegisterModal(false)}
+        initialMode="register"
+        onSuccess={() => {
+          onNavigate('owner-overview');
+        }}
+      />
     </div>
   );
 };

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useFinance } from '../../context/FinanceContext';
 import { formatCurrency, formatDate, formatDateTime } from '../../utils/formatters';
 import { Invoice, Currency, InvoiceStatus, InvoiceProposal } from '../../types/finance';
+import { AVAILABLE_CURRENCIES } from '../../data/initialData';
 import {
   Search,
   Plus,
@@ -591,10 +592,11 @@ export const InvoiceWorkspace: React.FC<InvoiceWorkspaceProps> = ({ onNavigate, 
                     onChange={(e) => setNewCurrency(e.target.value as Currency)}
                     className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-emerald-800"
                   >
-                    <option value="NGN">NGN - Nigerian Naira (₦)</option>
-                    <option value="USD">USD - US Dollar ($)</option>
-                    <option value="GBP">GBP - British Pound (£)</option>
-                    <option value="EUR">EUR - Euro (€)</option>
+                    {AVAILABLE_CURRENCIES.map(c => (
+                      <option key={c.code} value={c.code}>
+                        {c.label}
+                      </option>
+                    ))}
                   </select>
                 </div>
               </div>

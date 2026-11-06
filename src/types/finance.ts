@@ -149,4 +149,7 @@ export interface User {
   firmName: string;
   role: 'owner' | 'customer' | 'staff';
   clientOrganization?: string;
+  accountType?: 'personal' | 'business';
+  country?: string;
+  practiceBaseCurrency?: Currency;
 }

@@ -146,20 +146,28 @@ function AppContent() {
         )}
       </main>
 
-      {/* Subtle Bottom Utility Bar for Audit Reset & Privacy Assurance */}
+      {/* Subtle Bottom Utility Bar with Currency Switcher & Audit Reset */}
       <footer className="border-t border-slate-200 bg-white py-4 px-4 sm:px-6 lg:px-8 mt-12 text-xs text-slate-500">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <ShieldCheck className="w-4 h-4 text-emerald-800" />
-            <span>Tallythrum — Nigerian Consulting Finance Operations</span>
+            <span className="font-semibold text-slate-800">Tallythrum</span>
             <span aria-hidden="true" className="text-slate-300">·</span>
-            <span className="font-mono text-slate-400">NGN ₦ Default</span>
+            <span>Global Private Finance Operations</span>
+            <span aria-hidden="true" className="text-slate-300">·</span>
+            <span className="text-slate-400">Owner Sovereign Approval Model</span>
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-4">
+            {/* Global Practice Base Currency Selector */}
+            <div className="flex items-center gap-2 bg-slate-50 px-2.5 py-1 rounded-lg border border-slate-200">
+              <span className="text-[11px] text-slate-500 font-medium">Practice Base:</span>
+              <CurrencySelectorCompact />
+            </div>
+
             <button
               onClick={() => {
-                if (window.confirm('Reset all demo records back to initial Oasis Strategic Advisory state?')) {
+                if (window.confirm('Reset all demo records back to initial Oasis Strategic Advisory global state?')) {
                   resetAllData();
                   setCurrentView('owner-overview');
                 }
@@ -173,6 +181,30 @@ function AppContent() {
         </div>
       </footer>
     </div>
+  );
+}
+
+function CurrencySelectorCompact() {
+  const { baseCurrency, setBaseCurrency } = useFinance();
+  return (
+    <select
+      value={baseCurrency}
+      onChange={(e) => setBaseCurrency(e.target.value as any)}
+      className="bg-transparent font-mono font-semibold text-emerald-900 text-xs border-none focus:outline-hidden cursor-pointer"
+      title="Select global currency for financial reporting"
+    >
+      <option value="USD">USD ($) · US Dollar</option>
+      <option value="EUR">EUR (€) · Euro</option>
+      <option value="GBP">GBP (£) · British Pound</option>
+      <option value="NGN">NGN (₦) · Nigerian Naira</option>
+      <option value="CAD">CAD ($) · Canadian Dollar</option>
+      <option value="AUD">AUD ($) · Australian Dollar</option>
+      <option value="SGD">SGD ($) · Singapore Dollar</option>
+      <option value="AED">AED (د.إ) · UAE Dirham</option>
+      <option value="CHF">CHF (CHF) · Swiss Franc</option>
+      <option value="JPY">JPY (¥) · Japanese Yen</option>
+      <option value="ZAR">ZAR (R) · South African Rand</option>
+    </select>
   );
 }
 

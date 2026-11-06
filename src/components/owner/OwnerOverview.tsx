@@ -20,11 +20,22 @@ interface OwnerOverviewProps {
 }
 
 export const OwnerOverview: React.FC<OwnerOverviewProps> = ({ onNavigate }) => {
-  const { invoices, transactions } = useFinance();
+  const { invoices, transactions, baseCurrency, currentUser, configuredOwnerEmail } = useFinance();
 
   // Strict Calculation: Based ONLY on approved records
   const approvedTxns = transactions.filter(t => t.status === 'approved');
   const activeInvoices = invoices.filter(i => !i.isArchived);
+
+  // Group approved inflows by transaction currency
+  const inflowsByCurrency: Record<string, number> = {};
+  approvedTxns.filter(t => t.type === 'inflow').forEach(t => {
+    inflowsByCurrency[t.currency] = (inflowsByCurrency[t.currency] || 0) + t.amount;
+  });
+
+  const outflowsByCurrency: Record<string, number> = {};
+  approvedTxns.filter(t => t.type === 'outflow').forEach(t => {
+    outflowsByCurrency[t.currency] = (outflowsByCurrency[t.currency] || 0) + t.amount;
+  });
 
   const totalApprovedInflows = approvedTxns
     .filter(t => t.type === 'inflow')
@@ -58,13 +69,18 @@ export const OwnerOverview: React.FC<OwnerOverviewProps> = ({ onNavigate }) => {
         <div>
           <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-emerald-400 mb-2">
             <ShieldCheck className="w-4 h-4" />
-            Executive Financial Operations
+            Executive Financial Operations · Worldwide Practice
           </div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white mb-2">
-            Oasis Strategic Advisory Ltd
-          </h1>
+          <div className="flex items-center gap-3">
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white mb-2">
+              {currentUser?.firmName || 'Oasis Strategic Advisory Ltd'}
+            </h1>
+            <span className="px-2.5 py-1 bg-emerald-950/80 border border-emerald-600/40 text-emerald-300 text-xs font-mono font-medium rounded-md mb-2">
+              Base: {baseCurrency}
+            </span>
+          </div>
           <p className="text-xs text-slate-400 max-w-xl leading-relaxed">
-            Ledger figures represent internal, owner-approved accounting entries. In accordance with Tallythrum product rules, figures are not presented as live automated bank feeds.
+            Multi-currency treasury ledger spanning operating accounts worldwide. Ledger figures reflect verified internal accounting entries approved by the firm principal ({configuredOwnerEmail}).
           </p>
         </div>
 
@@ -115,11 +131,11 @@ export const OwnerOverview: React.FC<OwnerOverviewProps> = ({ onNavigate }) => {
         {/* Metric 1 */}
         <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-xs">
           <div className="flex items-center justify-between text-slate-500 mb-2">
-            <span className="text-xs font-medium">Recorded Cash Position</span>
+            <span className="text-xs font-medium">Recorded Cash Position ({baseCurrency})</span>
             <Wallet className="w-4 h-4 text-emerald-700" />
           </div>
           <div className="text-2xl font-bold text-slate-900 tabular-nums">
-            {formatCurrency(recordedAvailableCash)}
+            {formatCurrency(recordedAvailableCash, baseCurrency)}
           </div>
           <div className="mt-2 text-[11px] text-slate-500 flex items-center gap-1">
             <span>Approved Ledger Balance</span>
@@ -131,11 +147,11 @@ export const OwnerOverview: React.FC<OwnerOverviewProps> = ({ onNavigate }) => {
         {/* Metric 2 */}
         <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-xs">
           <div className="flex items-center justify-between text-slate-500 mb-2">
-            <span className="text-xs font-medium">Approved Inflows</span>
+            <span className="text-xs font-medium">Approved Inflows ({baseCurrency})</span>
             <ArrowDownLeft className="w-4 h-4 text-emerald-600" />
           </div>
           <div className="text-2xl font-bold text-slate-900 tabular-nums">
-            {formatCurrency(totalApprovedInflows)}
+            {formatCurrency(totalApprovedInflows, baseCurrency)}
           </div>
           <div className="mt-2 text-[11px] text-slate-500">
             {approvedTxns.filter(t => t.type === 'inflow').length} verified client settlements
@@ -145,11 +161,11 @@ export const OwnerOverview: React.FC<OwnerOverviewProps> = ({ onNavigate }) => {
         {/* Metric 3 */}
         <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-xs">
           <div className="flex items-center justify-between text-slate-500 mb-2">
-            <span className="text-xs font-medium">Approved Outflows</span>
+            <span className="text-xs font-medium">Approved Outflows ({baseCurrency})</span>
             <ArrowUpRight className="w-4 h-4 text-slate-600" />
           </div>
           <div className="text-2xl font-bold text-slate-900 tabular-nums">
-            {formatCurrency(totalApprovedOutflows)}
+            {formatCurrency(totalApprovedOutflows, baseCurrency)}
           </div>
           <div className="mt-2 text-[11px] text-slate-500">
             {approvedTxns.filter(t => t.type === 'outflow').length} cleared operating expenses
@@ -163,11 +179,41 @@ export const OwnerOverview: React.FC<OwnerOverviewProps> = ({ onNavigate }) => {
             <Clock className="w-4 h-4 text-amber-600" />
           </div>
           <div className="text-2xl font-bold text-slate-900 tabular-nums">
-            {formatCurrency(dueReceivables)}
+            {formatCurrency(dueReceivables, baseCurrency)}
           </div>
           <div className="mt-2 text-[11px] text-slate-500">
             {unpaidInvoices.length} active unpaid invoices
           </div>
+        </div>
+      </div>
+
+      {/* Multi-Currency Treasury Breakdown Strip */}
+      <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-xs">
+        <div className="flex items-center justify-between mb-3 border-b border-slate-100 pb-2">
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-bold text-slate-900 uppercase tracking-wider">
+              Treasury Inflows by Invoiced Currency
+            </span>
+            <span className="text-[10px] text-slate-400 font-mono">
+              (Multi-Currency Native)
+            </span>
+          </div>
+          <span className="text-[11px] text-slate-500">
+            Settled across designated clearing routes
+          </span>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-3">
+          {Object.entries(inflowsByCurrency).map(([curr, amount]) => (
+            <div key={curr} className="p-3 bg-slate-50 rounded-lg border border-slate-200/80">
+              <span className="text-[10px] font-mono font-bold text-slate-500 block uppercase">
+                {curr} Inflows
+              </span>
+              <span className="text-sm font-bold text-slate-900 tabular-nums block mt-0.5">
+                {formatCurrency(amount, curr as any)}
+              </span>
+            </div>
+          ))}
         </div>
       </div>
 

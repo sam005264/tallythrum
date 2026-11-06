@@ -193,17 +193,20 @@ export const WeeklyCashReport: React.FC = () => {
 
         {/* SECTION 1: RECORDED ACCOUNTING TRUTH (CASH MOVEMENT) */}
         <div>
-          <div className="flex items-center gap-2 mb-3">
+          <div className="flex items-center justify-between mb-3">
             <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
               1. Cleared Financial Movement (Approved Ledger Truth)
             </h3>
+            <span className="text-xs font-mono font-medium text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+              Reporting Currency: {activeReport.currency || 'USD'}
+            </span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="bg-slate-50 border border-slate-200 rounded-xl p-4">
               <span className="text-[11px] text-slate-500 block">Available Recorded Cash</span>
               <span className="text-xl font-bold text-slate-900 tabular-nums block mt-1">
-                {formatCurrency(activeReport.availableRecordedCashPosition)}
+                {formatCurrency(activeReport.availableRecordedCashPosition, activeReport.currency)}
               </span>
               <span className="text-[10px] text-emerald-700 font-medium mt-1 block">
                 Net cumulative approved balance
@@ -213,7 +216,7 @@ export const WeeklyCashReport: React.FC = () => {
             <div className="bg-slate-50 border border-slate-200 rounded-xl p-4">
               <span className="text-[11px] text-slate-500 block">Arrived Inflows (This Week)</span>
               <span className="text-xl font-bold text-emerald-800 tabular-nums block mt-1">
-                +{formatCurrency(activeReport.approvedInflows)}
+                +{formatCurrency(activeReport.approvedInflows, activeReport.currency)}
               </span>
               <span className="text-[10px] text-slate-500 mt-1 block">
                 {activeReport.inflowCount} cleared client payment{activeReport.inflowCount === 1 ? '' : 's'}
@@ -223,7 +226,7 @@ export const WeeklyCashReport: React.FC = () => {
             <div className="bg-slate-50 border border-slate-200 rounded-xl p-4">
               <span className="text-[11px] text-slate-500 block">Disbursed Outflows (This Week)</span>
               <span className="text-xl font-bold text-slate-800 tabular-nums block mt-1">
-                -{formatCurrency(activeReport.approvedOutflows)}
+                -{formatCurrency(activeReport.approvedOutflows, activeReport.currency)}
               </span>
               <span className="text-[10px] text-slate-500 mt-1 block">
                 {activeReport.outflowCount} operating disbursement{activeReport.outflowCount === 1 ? '' : 's'}
@@ -235,7 +238,7 @@ export const WeeklyCashReport: React.FC = () => {
               <span className={`text-xl font-bold tabular-nums block mt-1 ${
                 activeReport.netWeeklyCashFlow >= 0 ? 'text-emerald-800' : 'text-rose-700'
               }`}>
-                {activeReport.netWeeklyCashFlow >= 0 ? '+' : ''}{formatCurrency(activeReport.netWeeklyCashFlow)}
+                {activeReport.netWeeklyCashFlow >= 0 ? '+' : ''}{formatCurrency(activeReport.netWeeklyCashFlow, activeReport.currency)}
               </span>
               <span className="text-[10px] text-slate-500 mt-1 block">
                 Net delta for current period
@@ -263,7 +266,7 @@ export const WeeklyCashReport: React.FC = () => {
                 </span>
               </div>
               <span className="text-2xl font-bold text-slate-900 tabular-nums block mt-1">
-                {formatCurrency(activeReport.dueReceivables)}
+                {formatCurrency(activeReport.dueReceivables, activeReport.currency)}
               </span>
               <span className="text-[11px] text-slate-500 mt-1 block">
                 Expected client settlements scheduled for current period.
@@ -280,7 +283,7 @@ export const WeeklyCashReport: React.FC = () => {
                 </span>
               </div>
               <span className="text-2xl font-bold text-rose-800 tabular-nums block mt-1">
-                {formatCurrency(activeReport.overdueReceivables)}
+                {formatCurrency(activeReport.overdueReceivables, activeReport.currency)}
               </span>
               <span className="text-[11px] text-slate-500 mt-1 block">
                 Past due date. Check payment reminders and client follow-ups.
@@ -303,7 +306,7 @@ export const WeeklyCashReport: React.FC = () => {
                   <div key={cat.category} className="flex justify-between py-1.5 border-b border-slate-100">
                     <span className="text-slate-600">{cat.category}</span>
                     <span className="font-mono font-bold text-slate-900 tabular-nums">
-                      {formatCurrency(cat.amount)}
+                      {formatCurrency(cat.amount, activeReport.currency)}
                     </span>
                   </div>
                 ))}
@@ -323,7 +326,7 @@ export const WeeklyCashReport: React.FC = () => {
                   <div key={cat.category} className="flex justify-between py-1.5 border-b border-slate-100">
                     <span className="text-slate-600">{cat.category}</span>
                     <span className="font-mono font-bold text-slate-900 tabular-nums">
-                      {formatCurrency(cat.amount)}
+                      {formatCurrency(cat.amount, activeReport.currency)}
                     </span>
                   </div>
                 ))}

@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { useFinance } from '../../context/FinanceContext';
 import { Transaction, TransactionType, Currency } from '../../types/finance';
-import { Clock, X, AlertCircle, Building2, Tag, Calendar, FileText, DollarSign, CheckCircle2 } from 'lucide-react';
+import { AVAILABLE_CURRENCIES } from '../../data/initialData';
+import { Clock, X, AlertCircle, Building2, Tag, Calendar, FileText, DollarSign, CheckCircle2, Globe } from 'lucide-react';
 
 interface NewTransactionModalProps {
   isOpen: boolean;
@@ -14,19 +15,19 @@ export const NewTransactionModal: React.FC<NewTransactionModalProps> = ({
   onClose,
   onSuccess,
 }) => {
-  const { addPendingTransaction, transactions } = useFinance();
+  const { addPendingTransaction, transactions, baseCurrency } = useFinance();
 
   // Primary fields explicitly specified: Date, Description, Category, Amount
   const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
   const [description, setDescription] = useState('');
   const [category, setCategory] = useState('Client Advisory Fees');
-  const [amount, setAmount] = useState<number | ''>(500000);
+  const [amount, setAmount] = useState<number | ''>(5000);
 
   // Supporting operational fields
   const [type, setType] = useState<TransactionType>('inflow');
-  const [account, setAccount] = useState('Zenith Bank Corporate •••4921');
+  const [account, setAccount] = useState('JPMorgan Chase Operating •••2010');
   const [reference, setReference] = useState(`TXN-2026-${transactions.length + 115}`);
-  const [currency, setCurrency] = useState<Currency>('NGN');
+  const [currency, setCurrency] = useState<Currency>(baseCurrency || 'USD');
   const [isCustomCategory, setIsCustomCategory] = useState(false);
   const [customCategory, setCustomCategory] = useState('');
 
@@ -212,16 +213,29 @@ export const NewTransactionModal: React.FC<NewTransactionModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1 flex items-center gap-1">
-                <DollarSign className="w-3 h-3 text-slate-400" />
-                Amount (NGN ₦) *
-              </label>
+              <div className="flex items-center justify-between mb-1">
+                <label className="text-xs font-medium text-slate-700 flex items-center gap-1">
+                  <DollarSign className="w-3 h-3 text-slate-400" />
+                  Amount *
+                </label>
+                <select
+                  value={currency}
+                  onChange={(e) => setCurrency(e.target.value as Currency)}
+                  className="text-[11px] font-mono font-semibold text-emerald-800 bg-slate-100 rounded px-1.5 py-0.5 border border-slate-200"
+                >
+                  {AVAILABLE_CURRENCIES.map(c => (
+                    <option key={c.code} value={c.code}>
+                      {c.code} ({c.symbol})
+                    </option>
+                  ))}
+                </select>
+              </div>
               <input
                 type="number"
                 required
                 min={1}
                 step="any"
-                placeholder="e.g. 850000"
+                placeholder="e.g. 5000"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value === '' ? '' : Number(e.target.value))}
                 className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-emerald-800 font-mono tabular-nums"
@@ -241,9 +255,12 @@ export const NewTransactionModal: React.FC<NewTransactionModalProps> = ({
                 onChange={(e) => setAccount(e.target.value)}
                 className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-emerald-800"
               >
-                <option value="Zenith Bank Corporate •••4921">Zenith Bank Corporate •••4921</option>
-                <option value="GTBank Treasury Reserve •••8812">GTBank Treasury Reserve •••8812</option>
-                <option value="Access Bank Operations •••3014">Access Bank Operations •••3014</option>
+                <option value="JPMorgan Chase Operating •••2010">JPMorgan Chase Operating (USD) •••2010</option>
+                <option value="Barclays UK Commercial •••9210">Barclays UK Commercial (GBP) •••9210</option>
+                <option value="Deutsche Bank Europe •••8801">Deutsche Bank Europe (EUR) •••8801</option>
+                <option value="DBS Bank Singapore •••5112">DBS Bank Singapore (SGD) •••5112</option>
+                <option value="Zenith Bank Corporate •••4921">Zenith Bank Corporate (NGN) •••4921</option>
+                <option value="GTBank Treasury Reserve •••8812">GTBank Treasury Reserve (NGN) •••8812</option>
               </select>
             </div>
 

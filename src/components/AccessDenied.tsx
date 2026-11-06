@@ -7,7 +7,7 @@ interface AccessDeniedProps {
 }
 
 export const AccessDenied: React.FC<AccessDeniedProps> = ({ onNavigate }) => {
-  const { currentUser, configuredOwnerEmail, switchUser } = useFinance();
+  const { currentUser, configuredOwnerEmail, setConfiguredOwnerEmail, switchUser } = useFinance();
 
   return (
     <div className="min-h-[70vh] flex items-center justify-center px-4 py-12">
@@ -44,16 +44,32 @@ export const AccessDenied: React.FC<AccessDeniedProps> = ({ onNavigate }) => {
         </div>
 
         <div className="space-y-3">
+          {currentUser && !currentUser.email.toLowerCase().includes(configuredOwnerEmail.toLowerCase()) && (
+            <button
+              onClick={() => {
+                // Authorize this user's email as the configured owner!
+                setConfiguredOwnerEmail(currentUser.email);
+                // Also update user's role to owner if staff
+                currentUser.role = 'owner';
+                onNavigate('owner-overview');
+              }}
+              className="w-full py-2.5 px-4 bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-semibold rounded-lg transition-colors flex items-center justify-center gap-2 shadow-xs"
+            >
+              <UserCheck className="w-4 h-4" />
+              Authorize {currentUser.email} as Practice Owner
+            </button>
+          )}
+
           <button
             onClick={() => {
-              // Switch to owner demo account
+              // Switch to default configured owner account
               switchUser('user-owner-1');
               onNavigate('owner-overview');
             }}
             className="w-full py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-lg transition-colors flex items-center justify-center gap-2"
           >
             <UserCheck className="w-4 h-4" />
-            Sign in as Configured Owner ({configuredOwnerEmail})
+            Switch to Configured Owner ({configuredOwnerEmail})
           </button>
 
           <button

@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { useFinance } from '../context/FinanceContext';
 import { INITIAL_USERS, AVAILABLE_CURRENCIES } from '../data/initialData';
 import { Currency } from '../types/finance';
-import { ShieldCheck, UserCheck, LogOut, ChevronDown, Bell, CheckCircle2, Globe, Download } from 'lucide-react';
+import { ShieldCheck, UserCheck, LogOut, ChevronDown, Bell, CheckCircle2, Globe, Download, UserPlus } from 'lucide-react';
+import { AuthModal } from './AuthModal';
 
 interface HeaderProps {
   currentView: string;
@@ -10,9 +11,11 @@ interface HeaderProps {
 }
 
 export const Header: React.FC<HeaderProps> = ({ currentView, onNavigate }) => {
-  const { currentUser, isOwner, switchUser, signOut, invoices, transactions, baseCurrency, setBaseCurrency } = useFinance();
+  const { currentUser, isOwner, switchUser, signOut, invoices, transactions, baseCurrency, setBaseCurrency, registeredUsers } = useFinance();
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [showCurrencyMenu, setShowCurrencyMenu] = useState(false);
+  const [showAuthModal, setShowAuthModal] = useState(false);
+  const [authModalMode, setAuthModalMode] = useState<'signin' | 'register'>('register');
 
   // Count total pending items needing attention
   const pendingInvoices = invoices.filter(i => i.activeProposal?.status === 'pending').length;
@@ -68,7 +71,7 @@ export const Header: React.FC<HeaderProps> = ({ currentView, onNavigate }) => {
                         }`}
                       >
                         <span>{curr.code} ({curr.symbol})</span>
-                        <span className="text-[11px] text-slate-400">{curr.name}</span>
+                        <span className="text-[11px] text-slate-400">{curr.label}</span>
                       </button>
                     ))}
                   </div>
@@ -186,10 +189,10 @@ export const Header: React.FC<HeaderProps> = ({ currentView, onNavigate }) => {
                     </div>
 
                     <div className="px-3 py-1.5 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-                      Switch Persona (Review Mode)
+                      Switch Active Persona
                     </div>
 
-                    {INITIAL_USERS.map(u => (
+                    {registeredUsers.map(u => (
                       <button
                         key={u.id}
                         onClick={() => {
@@ -202,7 +205,11 @@ export const Header: React.FC<HeaderProps> = ({ currentView, onNavigate }) => {
                       >
                         <div>
                           <div className="text-slate-800 font-medium">{u.name}</div>
-                          <div className="text-[11px] text-slate-400">{u.role === 'owner' ? 'Configured Owner' : u.role}</div>
+                          <div className="text-[11px] text-slate-400 flex items-center gap-1">
+                            <span>{u.role === 'owner' ? 'Configured Owner' : u.role === 'customer' ? 'Business Client' : 'Staff'}</span>
+                            <span aria-hidden="true">·</span>
+                            <span className="truncate max-w-[130px]">{u.firmName}</span>
+                          </div>
                         </div>
                         {currentUser.id === u.id && (
                           <CheckCircle2 className="w-4 h-4 text-emerald-600" />
@@ -210,14 +217,24 @@ export const Header: React.FC<HeaderProps> = ({ currentView, onNavigate }) => {
                       </button>
                     ))}
 
-                    <div className="border-t border-slate-100 mt-1 pt-1">
+                    <div className="border-t border-slate-100 mt-1 pt-1 space-y-0.5">
+                      <button
+                        onClick={() => {
+                          setShowUserMenu(false);
+                          setAuthModalMode('register');
+                          setShowAuthModal(true);
+                        }}
+                        className="w-full px-3 py-1.5 text-left text-emerald-800 hover:bg-emerald-50 flex items-center gap-2 font-medium"
+                      >
+                        <UserPlus className="w-3.5 h-3.5" /> + Create New Account
+                      </button>
                       <button
                         onClick={() => {
                           signOut();
                           setShowUserMenu(false);
                           onNavigate('landing');
                         }}
-                        className="w-full px-3 py-2 text-left text-rose-600 hover:bg-rose-50 flex items-center gap-2"
+                        className="w-full px-3 py-1.5 text-left text-rose-600 hover:bg-rose-50 flex items-center gap-2"
                       >
                         <LogOut className="w-3.5 h-3.5" /> Sign Out
                       </button>
@@ -226,11 +243,40 @@ export const Header: React.FC<HeaderProps> = ({ currentView, onNavigate }) => {
                 )}
               </div>
             ) : (
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => {
+                    setAuthModalMode('signin');
+                    setShowAuthModal(true);
+                  }}
+                  className="px-3 py-1.5 text-xs font-semibold text-slate-700 hover:text-slate-900 transition-colors whitespace-nowrap shrink-0"
+                >
+                  Sign In
+                </button>
+                <button
+                  onClick={() => {
+                    setAuthModalMode('register');
+                    setShowAuthModal(true);
+                  }}
+                  className="px-3.5 py-1.5 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition-colors whitespace-nowrap shrink-0"
+                >
+                  Create Account
+                </button>
+              </div>
+            )}
+
+            {/* Quick Create Account Button when signed in */}
+            {currentUser && (
               <button
-                onClick={() => onNavigate('owner-workspace')}
-                className="px-4 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition-colors whitespace-nowrap shrink-0"
+                onClick={() => {
+                  setAuthModalMode('register');
+                  setShowAuthModal(true);
+                }}
+                className="hidden sm:inline-flex px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg transition-colors whitespace-nowrap shrink-0 items-center gap-1.5"
+                title="Create a personal or business account"
               >
-                Sign In
+                <UserPlus className="w-3.5 h-3.5 text-slate-500" />
+                <span>New Account</span>
               </button>
             )}
 
@@ -246,6 +292,15 @@ export const Header: React.FC<HeaderProps> = ({ currentView, onNavigate }) => {
           </div>
         </div>
       </div>
+
+      <AuthModal
+        isOpen={showAuthModal}
+        onClose={() => setShowAuthModal(false)}
+        initialMode={authModalMode}
+        onSuccess={() => {
+          onNavigate('owner-overview');
+        }}
+      />
     </header>
   );
 };

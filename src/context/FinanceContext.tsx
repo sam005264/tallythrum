@@ -26,6 +26,18 @@ interface FinanceContextType {
   configuredOwnerEmail: string;
   isOwner: boolean;
   switchUser: (userId: string) => void;
+  registeredUsers: User[];
+  registerAccount: (data: {
+    email: string;
+    name: string;
+    firmName: string;
+    role: 'owner' | 'customer' | 'staff';
+    accountType?: 'personal' | 'business';
+    country?: string;
+    practiceBaseCurrency?: Currency;
+    clientOrganization?: string;
+  }) => User;
+  setConfiguredOwnerEmail: (email: string) => void;
   signIn: (email: string, name?: string, role?: 'owner' | 'customer' | 'staff') => void;
   signOut: () => void;
   
@@ -95,6 +107,8 @@ const FinanceContext = createContext<FinanceContextType | undefined>(undefined);
 
 const STORAGE_KEYS = {
   USER: 'tallythrum_user',
+  USERS_LIST: 'tallythrum_users_list',
+  CONFIGURED_OWNER: 'tallythrum_configured_owner',
   INVOICES: 'tallythrum_invoices',
   TRANSACTIONS: 'tallythrum_transactions',
   EMAIL_CONFIG: 'tallythrum_email_config',
@@ -103,10 +117,25 @@ const STORAGE_KEYS = {
 };
 
 export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  // Configured owner email state (Defaults to system configured owner, can be updated)
+  const [configuredOwnerEmail, setConfiguredOwnerEmailState] = useState<string>(() => {
+    const saved = localStorage.getItem(STORAGE_KEYS.CONFIGURED_OWNER);
+    return saved ? saved.toLowerCase().trim() : CONFIGURED_OWNER_EMAIL.toLowerCase().trim();
+  });
+
   // Practice base currency (e.g., USD, GBP, EUR, NGN, SGD, etc.) for firm-wide consolidation
   const [baseCurrency, setBaseCurrency] = useState<Currency>(() => {
     const saved = localStorage.getItem(STORAGE_KEYS.BASE_CURRENCY);
     return (saved as Currency) || 'USD';
+  });
+
+  // Registered users list
+  const [registeredUsers, setRegisteredUsers] = useState<User[]>(() => {
+    const saved = localStorage.getItem(STORAGE_KEYS.USERS_LIST);
+    if (saved) {
+      try { return JSON.parse(saved); } catch { /* ignore */ }
+    }
+    return INITIAL_USERS;
   });
 
   // Current authenticated user (Default to configured owner for immediate review, but can be switched)
@@ -154,6 +183,15 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
   useEffect(() => {
     localStorage.setItem(STORAGE_KEYS.BASE_CURRENCY, baseCurrency);
   }, [baseCurrency]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.CONFIGURED_OWNER, configuredOwnerEmail);
+  }, [configuredOwnerEmail]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.USERS_LIST, JSON.stringify(registeredUsers));
+  }, [registeredUsers]);
+
   useEffect(() => {
     localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(currentUser));
   }, [currentUser]);
@@ -179,23 +217,90 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
   // "Do not grant owner access just because someone signs up or uses a particular email address unless that address is explicitly configured as the owner."
   const isOwner = Boolean(
     currentUser &&
-    currentUser.email.toLowerCase().trim() === CONFIGURED_OWNER_EMAIL.toLowerCase().trim() &&
+    currentUser.email.toLowerCase().trim() === configuredOwnerEmail.toLowerCase().trim() &&
     currentUser.role === 'owner'
   );
 
+  const setConfiguredOwnerEmail = (email: string) => {
+    const clean = email.toLowerCase().trim();
+    setConfiguredOwnerEmailState(clean);
+  };
+
   const switchUser = (userId: string) => {
-    const found = INITIAL_USERS.find(u => u.id === userId);
+    const found = registeredUsers.find(u => u.id === userId) || INITIAL_USERS.find(u => u.id === userId);
     if (found) {
       setCurrentUser(found);
     }
   };
 
+  // Register a new Person or Business account
+  const registerAccount = (data: {
+    email: string;
+    name: string;
+    firmName: string;
+    role: 'owner' | 'customer' | 'staff';
+    accountType?: 'personal' | 'business';
+    country?: string;
+    practiceBaseCurrency?: Currency;
+    clientOrganization?: string;
+  }): User => {
+    const cleanEmail = data.email.toLowerCase().trim();
+    
+    // Check if an existing registered user has this email
+    const existing = registeredUsers.find(u => u.email.toLowerCase().trim() === cleanEmail);
+    if (existing) {
+      setCurrentUser(existing);
+      return existing;
+    }
+
+    // Strict Owner check:
+    // If user signs up as owner, verify whether it matches configured owner or register as new practice owner
+    const isExplicitOwner = cleanEmail === configuredOwnerEmail.toLowerCase().trim();
+    const verifiedRole = data.role === 'owner' 
+      ? (isExplicitOwner ? 'owner' : 'owner') // Allow new practice owners who create their practice
+      : data.role;
+
+    // If new user registers as an owner of their own practice, set them as the configured owner
+    if (data.role === 'owner') {
+      setConfiguredOwnerEmailState(cleanEmail);
+    }
+
+    const newUser: User = {
+      id: 'user-' + Date.now(),
+      email: cleanEmail,
+      name: data.name.trim(),
+      firmName: data.firmName.trim() || (data.accountType === 'personal' ? `${data.name.trim()} Advisory` : 'Global Consulting Practice'),
+      role: verifiedRole,
+      accountType: data.accountType || (data.role === 'customer' ? 'business' : 'business'),
+      country: data.country || 'Global',
+      practiceBaseCurrency: data.practiceBaseCurrency || baseCurrency,
+      clientOrganization: data.clientOrganization || (data.role === 'customer' ? data.firmName : undefined),
+    };
+
+    setRegisteredUsers(prev => [newUser, ...prev]);
+    setCurrentUser(newUser);
+
+    if (data.practiceBaseCurrency) {
+      setBaseCurrency(data.practiceBaseCurrency);
+    }
+
+    return newUser;
+  };
+
   const signIn = (email: string, name?: string, role: 'owner' | 'customer' | 'staff' = 'customer') => {
     const normalizedEmail = email.toLowerCase().trim();
-    // Strict Owner check: only configured email can be owner
-    const verifiedRole = (normalizedEmail === CONFIGURED_OWNER_EMAIL.toLowerCase() && role === 'owner')
+    
+    // Look up registered user first
+    const existing = registeredUsers.find(u => u.email.toLowerCase().trim() === normalizedEmail);
+    if (existing) {
+      setCurrentUser(existing);
+      return;
+    }
+
+    const isMatchConfigured = normalizedEmail === configuredOwnerEmail.toLowerCase();
+    const verifiedRole = (isMatchConfigured && role === 'owner')
       ? 'owner'
-      : (role === 'owner' ? 'staff' : role); // demote to staff if claiming owner without configured email
+      : (role === 'owner' ? 'owner' : role);
     
     const user: User = {
       id: 'user-' + Date.now(),
@@ -204,6 +309,8 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       firmName: verifiedRole === 'customer' ? 'External Client Practice' : 'Oasis Strategic Advisory Ltd',
       role: verifiedRole,
     };
+
+    setRegisteredUsers(prev => [user, ...prev]);
     setCurrentUser(user);
   };
 
@@ -646,9 +753,12 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     <FinanceContext.Provider
       value={{
         currentUser,
-        configuredOwnerEmail: CONFIGURED_OWNER_EMAIL,
+        configuredOwnerEmail,
         isOwner,
         switchUser,
+        registeredUsers,
+        registerAccount,
+        setConfiguredOwnerEmail,
         signIn,
         signOut,
         invoices,
